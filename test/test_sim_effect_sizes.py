@@ -11,7 +11,7 @@ import unittest
 
 THIS_DIR = os.path.dirname(os.path.realpath(__file__))
 sys.path.append(THIS_DIR)
-from testing_utils import construct_grg
+from testing_utils import construct_grg, expect_file
 
 CLEANUP = True
 INPUT_DIR = os.path.join(THIS_DIR, "input")
@@ -41,16 +41,16 @@ class TestSimEffectSizes(unittest.TestCase):
         effect_sizes = model_normal.sim_effect_size(num_causal, rng)
 
         # Update the expected result
-        # numpy.savetxt("expected/sim_effect_sizes.norm.txt", effect_sizes)
-        expected = numpy.loadtxt("expected/sim_effect_sizes.norm.txt")
+        # numpy.savetxt(expect_file("sim_effect_sizes.norm.txt"), effect_sizes)
+        expected = numpy.loadtxt(expect_file("sim_effect_sizes.norm.txt"))
         numpy.testing.assert_allclose(expected, effect_sizes)
 
         trait_df_normal = sim_grg_causal_mutation(
             self.grg, num_causal=num_causal, model=model_normal, random_seed=SEED
         )
         # Update the expected result
-        # trait_df_normal.to_csv("expected/sim_effect_sizes.norm_df.csv", index=False)
-        expected = pandas.read_csv("expected/sim_effect_sizes.norm_df.csv")
+        # trait_df_normal.to_csv(expect_file("sim_effect_sizes.norm_df.csv", index=False)
+        expected = pandas.read_csv(expect_file("sim_effect_sizes.norm_df.csv"))
         pandas.testing.assert_frame_equal(expected, trait_df_normal)
 
         # If we want mutation data for each mutation with a non-zero effect
@@ -61,7 +61,7 @@ class TestSimEffectSizes(unittest.TestCase):
         convert_to_effect_output(trait_df_normal, self.grg, path)
         effects_with_muts = pandas.read_csv(path, sep="\t")
         # Update expected result
-        expected = pandas.read_csv(f"expected/{path}", sep="\t")
+        expected = pandas.read_csv(expect_file(path), sep="\t")
         pandas.testing.assert_frame_equal(expected, effects_with_muts)
 
         # When we fit a normal distribution to the effect sizes, the mean and standard deviation
@@ -84,8 +84,8 @@ class TestSimEffectSizes(unittest.TestCase):
             self.grg, num_causal=num_causal, model=model_exp, random_seed=SEED
         )
         # Update the expected result
-        # trait_df_exp.to_csv("expected/sim_effect_sizes.exp_df.csv", index=False)
-        expected = pandas.read_csv("expected/sim_effect_sizes.exp_df.csv")
+        # trait_df_exp.to_csv(expect_file("sim_effect_sizes.exp_df.csv"), index=False)
+        expected = pandas.read_csv(expect_file("sim_effect_sizes.exp_df.csv"))
         pandas.testing.assert_frame_equal(expected, trait_df_exp)
 
     # The fixed distribution model for causal mutation simulation.
@@ -107,16 +107,16 @@ class TestSimEffectSizes(unittest.TestCase):
             self.grg, num_causal=num_causal, model=model_fixed, random_seed=SEED
         )
         # Update the expected result
-        # trait_df_fixed.to_csv("expected/sim_effect_sizes.fixed_df.csv", index=False)
-        expected = pandas.read_csv("expected/sim_effect_sizes.fixed_df.csv")
+        # trait_df_fixed.to_csv(expect_file("sim_effect_sizes.fixed_df.csv"), index=False)
+        expected = pandas.read_csv(expect_file("sim_effect_sizes.fixed_df.csv"))
         pandas.testing.assert_frame_equal(expected, trait_df_fixed)
 
         trait_df_fixedinv = sim_grg_causal_mutation(
             self.grg, num_causal=num_causal, model=model_fixed_inv, random_seed=SEED
         )
         # Update the expected result
-        # trait_df_fixedinv.to_csv("expected/sim_effect_sizes.fixedinv_df.csv", index=False)
-        expected = pandas.read_csv("expected/sim_effect_sizes.fixedinv_df.csv")
+        # trait_df_fixedinv.to_csv(expect_file("sim_effect_sizes.fixedinv_df.csv"), index=False)
+        expected = pandas.read_csv(expect_file("sim_effect_sizes.fixedinv_df.csv"))
         pandas.testing.assert_frame_equal(expected, trait_df_fixedinv)
 
     # The multivariate normal distribution, first with two causal mutations
@@ -143,8 +143,8 @@ class TestSimEffectSizes(unittest.TestCase):
             random_seed=SEED,
         )
         # Update the expected result
-        # trait_df_multi_normal_two.to_csv("expected/sim_effect_sizes.mvn2_df.csv", index=False)
-        expected = pandas.read_csv("expected/sim_effect_sizes.mvn2_df.csv")
+        # trait_df_multi_normal_two.to_csv(expect_file("sim_effect_sizes.mvn2_df.csv"), index=False)
+        expected = pandas.read_csv(expect_file("sim_effect_sizes.mvn2_df.csv"))
         pandas.testing.assert_frame_equal(expected, trait_df_multi_normal_two)
 
         # TODO: is there a good reason to test this, beyond the convert... call above?
@@ -173,6 +173,6 @@ class TestSimEffectSizes(unittest.TestCase):
             self.grg, num_causal=num_causal, model=model_multi_exp_two, random_seed=SEED
         )
         # Update the expected result
-        # trait_df_multi_exp_two.to_csv("expected/sim_effect_sizes.mvexp2_df.csv", index=False)
-        expected = pandas.read_csv("expected/sim_effect_sizes.mvexp2_df.csv")
+        # trait_df_multi_exp_two.to_csv(expect_file("sim_effect_sizes.mvexp2_df.csv"), index=False)
+        expected = pandas.read_csv(expect_file("sim_effect_sizes.mvexp2_df.csv"))
         pandas.testing.assert_frame_equal(expected, trait_df_multi_exp_two)

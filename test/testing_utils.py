@@ -18,6 +18,10 @@ REPO_ROOT = os.path.join(THIS_DIR, "..")
 TEST_GRG = os.path.join(REPO_ROOT, "demos", "data", "test-200-samples.vcf.gz")
 
 
+def expect_file(filename: str) -> str:
+    return os.path.join(THIS_DIR, "expected", filename)
+
+
 def construct_grg(
     input_file: Optional[str] = None,
     output_file: Optional[str] = None,

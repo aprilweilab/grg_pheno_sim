@@ -20,7 +20,7 @@ import unittest
 
 THIS_DIR = os.path.dirname(os.path.realpath(__file__))
 sys.path.append(THIS_DIR)
-from testing_utils import construct_grg
+from testing_utils import construct_grg, expect_file
 
 CLEANUP = True
 INPUT_DIR = os.path.join(THIS_DIR, "input")
@@ -55,8 +55,6 @@ class TestGenValSimMulti(unittest.TestCase):
         sample_nodes_df_multi = additive_effect_sizes(self.grg, trait_df_normal_multi)
         assert len(sample_nodes_df_multi) == 800  # 2 * num_samples
         # Update the expected result
-        sample_nodes_df_multi.to_csv(
-            "expected/genval_sim_multi.sample_df.csv", index=False
-        )
-        expected = pandas.read_csv("expected/genval_sim_multi.sample_df.csv")
+        # sample_nodes_df_multi.to_csv(expect_file("genval_sim_multi.sample_df.csv"), index=False)
+        expected = pandas.read_csv(expect_file("genval_sim_multi.sample_df.csv"))
         pandas.testing.assert_frame_equal(expected, sample_nodes_df_multi)

@@ -5,7 +5,6 @@ from grg_pheno_sim.effect_size import (
     normalize_genetic_values,
 )
 from grg_pheno_sim.model import grg_causal_mutation_model
-import numpy
 import os
 import pandas
 import pygrgl
@@ -14,7 +13,7 @@ import unittest
 
 THIS_DIR = os.path.dirname(os.path.realpath(__file__))
 sys.path.append(THIS_DIR)
-from testing_utils import construct_grg
+from testing_utils import construct_grg, expect_file
 
 CLEANUP = True
 INPUT_DIR = os.path.join(THIS_DIR, "input")
@@ -28,8 +27,7 @@ class TestGenValSimSingle(unittest.TestCase):
         cls.grg_filename = construct_grg(
             output_file="test.genval_sim_single.grg", is_test_input=False
         )
-        # test_additive_effect_sizes needs up edges
-        cls.grg = pygrgl.load_immutable_grg(cls.grg_filename, load_up_edges=True)
+        cls.grg = pygrgl.load_immutable_grg(cls.grg_filename, load_up_edges=False)
 
     @classmethod
     def tearDownClass(cls):
@@ -37,7 +35,6 @@ class TestGenValSimSingle(unittest.TestCase):
             os.remove(cls.grg_filename)
 
     def test_effects(self):
-        rng = numpy.random.default_rng(SEED)
         true_mean = 0.0
         true_var = 1.0
         num_causal = 1000
@@ -49,8 +46,8 @@ class TestGenValSimSingle(unittest.TestCase):
         sample_nodes_df = additive_effect_sizes(self.grg, trait_df_normal)
         assert len(sample_nodes_df) == 400
         # Update the expected result
-        # sample_nodes_df.to_csv("expected/genval_sim_single.sample_df.csv", index=False)
-        expected = pandas.read_csv("expected/genval_sim_single.sample_df.csv")
+        # sample_nodes_df.to_csv(expect_file("genval_sim_single.sample_df.csv"), index=False)
+        expected = pandas.read_csv(expect_file("genval_sim_single.sample_df.csv"))
         pandas.testing.assert_frame_equal(expected, sample_nodes_df)
 
         # this combines the sample nodes into individual nodes
