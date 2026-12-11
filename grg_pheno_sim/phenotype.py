@@ -391,6 +391,8 @@ def sim_phenotypes_StdOp(
     """
     # Sample effect sizes from normal distribution with variance h²/M_causal
     mean_1 = 0.0
+    if num_causal is None:
+        num_causal = grg.num_mutations
     var_1 = heritability / num_causal
     model_normal = grg_causal_mutation_model("normal", mean=mean_1, var=var_1)
 

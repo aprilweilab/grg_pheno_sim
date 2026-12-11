@@ -4,18 +4,18 @@ import numpy
 import os
 import pygrgl
 import shutil
+import sys
 import subprocess
-
-try:
-    import pygrgl_spmv as _pygrgl_spmv
-except ImportError:
-    _pygrgl_spmv = None
 
 THIS_DIR = os.path.dirname(os.path.realpath(__file__))
 INPUT_DIR = os.path.join(THIS_DIR, "input")
 REPO_ROOT = os.path.join(THIS_DIR, "..")
 
 TEST_GRG = os.path.join(REPO_ROOT, "demos", "data", "test-200-samples.vcf.gz")
+
+
+def expect_file(filename: str) -> str:
+    return os.path.join(THIS_DIR, "expected", filename)
 
 
 def construct_grg(
@@ -131,3 +131,26 @@ def make_grg_sparse_mat(
             miss_node,
         )
     return g
+
+
+def which(exe: str, required=False) -> Optional[str]:
+    """
+    Find an executable on $PATH or in the python system path.
+    """
+    try:
+        result = (
+            subprocess.check_output(["which", exe], stderr=subprocess.STDOUT)
+            .decode("utf-8")
+            .strip()
+        )
+    except subprocess.CalledProcessError:
+        result = None
+    if result is None:
+        for p in [*sys.path, REPO_ROOT]:
+            p = os.path.join(p, exe)
+            if os.path.isfile(p):
+                result = p
+                break
+    if required and result is None:
+        raise RuntimeError(f"Could not find executable {exe}")
+    return result
