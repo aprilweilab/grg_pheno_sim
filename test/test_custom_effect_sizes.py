@@ -99,8 +99,6 @@ class TestCustomEffects(unittest.TestCase):
             user_cov=std_1,
         )
         # Update the expected result
-        phenotypes_df_user_noise.to_csv(
-            expect_file("custom_effects.noisy_df.csv"), index=False
-        )
+        # phenotypes_df_user_noise.to_csv(expect_file("custom_effects.noisy_df.csv"), index=False)
         expected = pandas.read_csv(expect_file("custom_effects.noisy_df.csv"))
         pandas.testing.assert_frame_equal(expected, phenotypes_df_user_noise)

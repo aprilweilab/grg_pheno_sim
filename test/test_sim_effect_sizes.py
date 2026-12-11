@@ -60,7 +60,6 @@ class TestSimEffectSizes(unittest.TestCase):
         path = "effect_sizes_sample.par"
         convert_to_effect_output(trait_df_normal, self.grg, path)
         effects_with_muts = pandas.read_csv(path, sep="\t")
-        # Update expected result
         expected = pandas.read_csv(expect_file(path), sep="\t")
         pandas.testing.assert_frame_equal(expected, effects_with_muts)
 
