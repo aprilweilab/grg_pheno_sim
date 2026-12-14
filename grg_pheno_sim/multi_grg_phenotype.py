@@ -2,6 +2,7 @@
 This module simulates phenotypes on multiple GRGs by using the usual simulation methods.
 """
 
+from typing import List
 import numpy as np
 import pandas as pd
 import pygrgl
@@ -26,7 +27,7 @@ from grg_pheno_sim.phenotype import (
 
 
 def intermediate_genetic_vals(
-    grg,
+    grg: pygrgl.GRG,
     model,
     num_causal,
     random_seed,
@@ -92,7 +93,7 @@ def intermediate_genetic_vals(
 
 
 def sim_phenotypes_multi_grg_ram(
-    grg_files,
+    grg_files: List[str],
     model,
     num_causal_per_file,
     random_seed,
@@ -238,7 +239,7 @@ def sim_phenotypes_multi_grg_ram(
 
 
 def sim_phenotypes_multi_grg_sequential(
-    grg_files,
+    grg_files: List[str],
     model,
     num_causal_per_file,
     random_seed,
@@ -382,7 +383,7 @@ def sim_phenotypes_multi_grg_sequential(
 
 
 def sim_phenotypes_multi_grg(
-    grg_files,
+    grg_files: List[str],
     model=grg_causal_mutation_model("normal", mean=0, var=1),
     num_causal_per_file=1000,
     random_seed=42,

@@ -25,7 +25,7 @@ from grapp.util import allele_frequencies
 
 
 def sim_binary_phenotypes(
-    grg,
+    grg: pygrgl.GRG,
     population_prevalence,
     model=grg_causal_mutation_model("normal", mean=0, var=1),
     num_causal=1000,
@@ -167,7 +167,7 @@ def sim_binary_phenotypes(
 
 
 def sim_binary_phenotypes_custom(
-    grg,
+    grg: pygrgl.GRG,
     input_effects,
     population_prevalence,
     random_seed=42,
@@ -313,7 +313,7 @@ def sim_binary_phenotypes_custom(
 
 
 def sim_binary_phenotypes_standOp(
-    grg,
+    grg: pygrgl.GRG,
     population_prevalence: float,
     heritability: float,
     num_causal: int = 1000,
@@ -382,7 +382,7 @@ def sim_binary_phenotypes_standOp(
 
 
 def sim_binary_phenotypes_custom_stdOp(
-    grg,
+    grg: pygrgl.GRG,
     input_effects,
     population_prevalence: float,
     heritability: float,

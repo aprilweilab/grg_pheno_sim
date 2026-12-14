@@ -1,5 +1,6 @@
 """
-This file simulates the environmental noise for the individual genetic values.
+This file simulates the environmental noise for the individual genetic values, and
+is completely independent of GRG.
 =======
 """
 
