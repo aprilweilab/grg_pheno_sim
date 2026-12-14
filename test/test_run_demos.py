@@ -3,7 +3,6 @@ import os
 import pytest
 import subprocess
 import sys
-import unittest
 
 THIS_DIR = os.path.dirname(os.path.realpath(__file__))
 sys.path.append(THIS_DIR)

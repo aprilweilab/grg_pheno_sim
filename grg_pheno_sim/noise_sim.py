@@ -108,6 +108,8 @@ class GrgEnvSimulator:
             h2_array = np.take(self.h2, self.genetic_value_df.causal_mutation_id)
 
             grouped = df.groupby("causal_mutation_id")["genetic_value"]
+            # Whereas grouped.var() would return a value _per group_, this returns
+            # a group value _per row_.
             var_array = grouped.transform("var")
 
             df["environmental_noise"] = self.sim_env_univariate(var_array, h2_array)
@@ -199,6 +201,7 @@ def sim_env_noise(
 
     h2 = [1] if h2 is None else h2
 
+    # FIXME I think a bunch of these are redundant
     if h2 is not None and len(causal_mutation_id) == 1:
         h2 = np.ones(len(causal_mutation_id)) * h2
 

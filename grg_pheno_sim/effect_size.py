@@ -182,6 +182,7 @@ def additive_sim_grg_causal_mutation(grg, causal_mutation_df, causal_id):
     num_mutations = grg.num_mutations  # Get actual number of mutations from GRG
     mutation_vector = np.zeros(num_mutations, dtype=np.float64)
 
+    # FIXME this is likely inefficient, accessing numpy.array one element at a time
     # Fill the mutation vector with effect sizes
     for _, row in causal_mutation_df.iterrows():
         mutation_idx = int(row["mutation_id"])
@@ -202,6 +203,7 @@ def additive_sim_grg_causal_mutation(grg, causal_mutation_df, causal_id):
     sample_effects_df = pd.DataFrame(
         {
             "sample_node_id": samples_list,
+            # FIXME also inefficient
             "genetic_value": [sample_effects[node] for node in samples_list],
             "causal_mutation_id": causal_id,
         }
@@ -244,6 +246,7 @@ def additive_effect_sizes(grg, causal_mutation_df):
 
         sample_nodes_dict = {i: None for i in range(num)}
 
+        # XXX define a batch_size and do these in batches. Will be substantially more performant.
         for i in range(num):
             sample_nodes_df = additive_sim_grg_causal_mutation(grg, df_dict[i], i)
             sample_nodes_dict[i] = sample_nodes_df
@@ -275,6 +278,7 @@ def singular_samples_to_individuals(additive_causal_mutation_df):
     causal mutation.
     """
 
+    # FIXME assumption of ploidy=2, and this should also be an error condition if modulus fails
     if len(additive_causal_mutation_df) % 2 != 0:
         additive_causal_mutation_df = additive_causal_mutation_df.iloc[:-1]
 

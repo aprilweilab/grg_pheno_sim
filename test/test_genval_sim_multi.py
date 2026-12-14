@@ -42,7 +42,6 @@ class TestGenValSimMulti(unittest.TestCase):
             os.remove(cls.grg_filename)
 
     def test1(self):
-        rng = numpy.random.default_rng(SEED)
         true_mean = numpy.zeros(2)
         true_cov = numpy.eye(2)
         num_causal = 1000
