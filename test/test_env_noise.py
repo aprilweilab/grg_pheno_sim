@@ -15,21 +15,11 @@ import pygrgl
 import sys
 import unittest
 
-# This notebook demonstrates the addition of environmental noise to the
-# simulated genetic values to produce final phenotypes, offering two approaches:
-# user-defined noise with explicit mean and covariance parameters, or
-# heritability-based noise where the environmental variance is automatically
-# scaled based on a specified h² value (demonstrated with h² = [0.25, 0.5]).
-# Throughout the workflow, it normalizes the data, splits phenotypes by causal
-# mutation, and validates the results through variance calculations and
-# histograms to confirm that the simulated noise and phenotypes match the
-# expected statistical properties.
-
 THIS_DIR = os.path.dirname(os.path.realpath(__file__))
 sys.path.append(THIS_DIR)
 from testing_utils import construct_grg, expect_file
 
-CLEANUP = False
+CLEANUP = True
 SEED = 42
 
 
@@ -67,7 +57,6 @@ class TestEnvNoise(unittest.TestCase):
         cls.grg_filename = construct_grg(
             output_file="test.env_noise.grg", is_test_input=False
         )
-        cls.grg_filename = "test.env_noise.grg"
         cls.grg = pygrgl.load_immutable_grg(cls.grg_filename, load_up_edges=False)
 
     @classmethod
