@@ -18,8 +18,8 @@ from grg_pheno_sim.noise_sim import sim_env_noise
 from grg_pheno_sim.model import grg_causal_mutation_model
 from grg_pheno_sim.normalization import normalize
 from grapp.linalg.ops_scipy import SciPyStdXOperator as _SciPyStdXOperator
+from grapp.util import allele_frequencies
 from grg_pheno_sim.phenotype import (
-    allele_frequencies_new,
     convert_to_phen,
     phenotype_class_to_df,
 )
@@ -48,7 +48,7 @@ def intermediate_genetic_vals(
 
     ###This also allows for multivariate causal mutations
     if standardized:
-        freqs = allele_frequencies_new(grg)
+        freqs = allele_frequencies(grg)
         causal_ids = np.sort(causal_mutation_df["causal_mutation_id"].unique())
         beta = np.zeros((grg.num_mutations, len(causal_ids)), dtype=float)
 

@@ -6,6 +6,7 @@ This file simulates effect sizes on GRGs by using the models defined in `model.p
 import numpy as np
 import pandas as pd
 import pygrgl
+from grapp.util import allele_frequencies
 
 
 class GRGCausalMutationSimulator:
@@ -74,64 +75,6 @@ def sim_grg_causal_mutation(
     return simulator.run()
 
 
-def allele_frequency_dot(grg, mutations):
-    """
-    Function to calculate allele frequencies for a single causal mutation using pygrgl.dot_product.
-    """
-    num_samples = grg.num_samples
-
-    input_vector = np.full(num_samples, 1 / num_samples, dtype=np.float64)
-
-    output_vector = pygrgl.dot_product(grg, input_vector, pygrgl.TraversalDirection.UP)
-
-    return output_vector
-
-
-def allele_frequencies(grg, effects):
-    """
-    Function to handle computation of allele frequencies.
-    """
-
-    if (
-        effects["causal_mutation_id"].sum() == 0
-    ):  # base case for univariate causal mutation simulation
-        mutations = effects["mutation_id"].tolist()
-        frequencies = allele_frequency_dot(grg, mutations)
-
-        final_frequencies = []
-
-        for mutation in mutations:
-            final_frequencies.append(frequencies[mutation])
-        return final_frequencies
-
-    else:  # for multivariate causal mutation simulation
-        df_dict = {
-            k: v.sort_values("mutation_id")
-            for k, v in effects.groupby("causal_mutation_id")
-        }
-
-        num = len(df_dict)
-
-        frequencies = []
-
-        sample_muts = []
-
-        for i in range(num):
-            temp_effects = df_dict[i]
-            mutations = temp_effects["mutation_id"].tolist()
-            sample_muts = mutations
-            frequencies.append(allele_frequency_dot(grg, mutations))
-
-        interleaved_rows = []
-
-        for id in sample_muts:
-            for i in range(num):
-                temp_frequency = frequencies[i]
-                interleaved_rows.append(temp_frequency[id])
-
-        return interleaved_rows
-
-
 def convert_to_effect_output(effects_df, grg, path):
     """
     Function to output and save standardized effect sizes to a .par file.
@@ -143,7 +86,10 @@ def convert_to_effect_output(effects_df, grg, path):
 
     ref_alleles, alleles, positions = [], [], []
 
-    frequencies_allele = allele_frequencies(grg, effects_df)
+    # Univariate and multivariate can be treated the same, if we leverage
+    # numpy's indexing (repeated indices are ok)
+    frequencies = allele_frequencies(grg)
+    freqs = frequencies[mutations]
 
     for mutation in mutations:
         mut = grg.get_mutation_by_id(mutation)
@@ -156,7 +102,7 @@ def convert_to_effect_output(effects_df, grg, path):
         "AlternateAllele": alleles,
         "Position": positions,
         "RefAllele": ref_alleles,
-        "Frequency": frequencies_allele,
+        "Frequency": freqs,
         "Effect": effects_df["effect_size"],
     }
 
