@@ -30,34 +30,33 @@ class GrgPhenotype:
         if self.user_noise == False:
             return self.h2
 
+        # User-defined noise means the user specified their own distribution of environmental
+        # noise. E.g., noise variance could be way larger than genetic variance, which due to
+        # numerical and sampling error could result in h^2 > 1, but we avoid that below.
+        phen = self.phenotype_df
+        causal_mutation_id = phen["causal_mutation_id"].unique()
+
+        if len(causal_mutation_id) == 1:
+            V_G = phen["genetic_value"].var()
+            V_Y = phen["phenotype"].var()
         else:
-            phen = self.phenotype_df
-            causal_mutation_id = phen["causal_mutation_id"].unique()
+            # TODO we could use the mean of var[G]/var[Y] and var[Y-E]/var[Y] to get
+            # a better estimate of h^2, which might be more useful.
+            phen_list = split_phenotypes(self.phenotype_df, return_list=True)
 
-            if len(causal_mutation_id) == 1:
-                genetic_var = phen["genetic_value"].var()
-                noise_var = phen["environmental_noise"].var()
-                phenotype_var = phen["phenotype"].var()
+            genetic_vars, phenotype_vars = [], []
 
-                new_h2 = (genetic_var + noise_var) / phenotype_var
+            for i in phen_list:
+                genetic_vars.append(i["genetic_value"].var())
+                phenotype_vars.append(i["phenotype"].var())
 
-            else:
-                phen_list = split_phenotypes(self.phenotype_df, return_list=True)
+            V_G = np.array(genetic_vars)
+            V_Y = np.array(phenotype_vars)
 
-                genetic_vars, noise_vars, phenotype_vars = [], [], []
-
-                for i in phen_list:
-                    genetic_vars.append(i["genetic_value"].var())
-                    noise_vars.append(i["environmental_noise"].var())
-                    phenotype_vars.append(i["phenotype"].var())
-
-                genetic_vars = np.array(genetic_vars)
-                noise_vars = np.array(noise_vars)
-                phenotype_vars = np.array(phenotype_vars)
-
-                new_h2 = (genetic_vars + noise_vars) / phenotype_vars
-
-            return new_h2
+        # For numerical reasons, we use the max of var[G] and var[Y] to calculate
+        # narrow-sense heritability (we don't want it to exceed 1)
+        total_variation = np.maximum(V_G, V_Y)
+        return V_G / total_variation
 
     def get_df(self):
         return self.phenotype_df
