@@ -37,8 +37,8 @@ class GrgPhenotype:
         causal_mutation_id = phen["causal_mutation_id"].unique()
 
         if len(causal_mutation_id) == 1:
-            V_G = phen["genetic_value"].var()
-            V_Y = phen["phenotype"].var()
+            V_G = phen["genetic_value"].var(ddof=1)
+            V_Y = phen["phenotype"].var(ddof=1)
         else:
             # TODO we could use the mean of var[G]/var[Y] and var[Y-E]/var[Y] to get
             # a better estimate of h^2, which might be more useful.
@@ -47,8 +47,8 @@ class GrgPhenotype:
             genetic_vars, phenotype_vars = [], []
 
             for i in phen_list:
-                genetic_vars.append(i["genetic_value"].var())
-                phenotype_vars.append(i["phenotype"].var())
+                genetic_vars.append(i["genetic_value"].var(ddof=1))
+                phenotype_vars.append(i["phenotype"].var(ddof=1))
 
             V_G = np.array(genetic_vars)
             V_Y = np.array(phenotype_vars)

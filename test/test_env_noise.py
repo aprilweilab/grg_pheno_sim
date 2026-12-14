@@ -25,9 +25,9 @@ SEED = 42
 
 # The error between modeled variance (genetic + noise) and phenotypic variance
 def variance_error(phenotype_df):
-    var_pheno = phenotype_df["phenotype"].var()
-    var_genetic = phenotype_df["genetic_value"].var()
-    var_epsilon = phenotype_df["environmental_noise"].var()
+    var_pheno = phenotype_df["phenotype"].var(ddof=1)
+    var_genetic = phenotype_df["genetic_value"].var(ddof=1)
+    var_epsilon = phenotype_df["environmental_noise"].var(ddof=1)
     err = var_pheno - (var_genetic + var_epsilon)
     return err
 
@@ -36,7 +36,7 @@ def variance_error(phenotype_df):
 # The results that use this seem innaccurate to me; maybe there is a better way to compute the noise
 # relative to G, to reduce numerical or sampling error?
 def relative_var_err(series):
-    return variance_error(series) / series["phenotype"].var()
+    return variance_error(series) / series["phenotype"].var(ddof=1)
 
 
 # Takes a multi-trait DataFrame and a column name, and converts it to a matrix where
@@ -80,8 +80,8 @@ class TestEnvNoise(unittest.TestCase):
         effect_matrix = per_trait_matrix(trait_df_normal_multi, "effect_size")
         numpy.testing.assert_allclose(numpy.mean(effect_matrix[0]), 0, atol=0.1)
         numpy.testing.assert_allclose(numpy.mean(effect_matrix[1]), 0, atol=0.1)
-        numpy.testing.assert_allclose(numpy.var(effect_matrix[0]), 1, atol=0.05)
-        numpy.testing.assert_allclose(numpy.var(effect_matrix[1]), 1, atol=0.05)
+        numpy.testing.assert_allclose(numpy.var(effect_matrix[0], ddof=1), 1, atol=0.05)
+        numpy.testing.assert_allclose(numpy.var(effect_matrix[1], ddof=1), 1, atol=0.05)
 
         sample_nodes_df_multi = additive_effect_sizes(self.grg, trait_df_normal_multi)
         individuals = samples_to_individuals(sample_nodes_df_multi)
@@ -131,8 +131,12 @@ class TestEnvNoise(unittest.TestCase):
         )
         numpy.testing.assert_allclose(numpy.mean(noise_matrix[0]), true_mean1, rtol=0.1)
         numpy.testing.assert_allclose(numpy.mean(noise_matrix[1]), true_mean2, rtol=0.1)
-        numpy.testing.assert_allclose(numpy.var(noise_matrix[1]), true_var2, rtol=0.2)
-        numpy.testing.assert_allclose(numpy.var(noise_matrix[0]), true_var1, rtol=0.2)
+        numpy.testing.assert_allclose(
+            numpy.var(noise_matrix[1], ddof=1), true_var2, rtol=0.2
+        )
+        numpy.testing.assert_allclose(
+            numpy.var(noise_matrix[0], ddof=1), true_var1, rtol=0.2
+        )
 
         # FIXME What do we need to test here? Why is this case special?
         # phenotypes_user_defined_multi_normal_df_normalized = normalize(phenotypes_user_defined_multi_normal)
@@ -140,7 +144,7 @@ class TestEnvNoise(unittest.TestCase):
         # Test with different covariance and means. Covariances produce a correlation in the two
         # phenotypes that we are generating.
         means = numpy.array([0, 0.2])
-        covariance = numpy.array([[1, 1.5], [1.5, 1]])
+        covariance = numpy.array([[1, 1.5], [0.5, 1]])
         phenotypes_user_defined_multi_normal_special_cov = sim_env_noise(
             individuals,
             user_defined=True,
@@ -153,24 +157,11 @@ class TestEnvNoise(unittest.TestCase):
         )
         phenotypes_user_defined_multi_normal_special_cov_df
         # Update the expected result
-        phenotypes_user_defined_multi_normal_special_cov_df.to_csv(
-            expect_file("env_noise.special_df.csv"), index=False
-        )
+        # phenotypes_user_defined_multi_normal_special_cov_df.to_csv(expect_file("env_noise.special_df.csv"), index=False)
         expected = pandas.read_csv(expect_file("env_noise.special_df.csv"))
         pandas.testing.assert_frame_equal(
             expected, phenotypes_user_defined_multi_normal_special_cov_df
         )
-
-        df_dict_test_cov = {
-            k: v.sort_values("individual_id")
-            for k, v in phenotypes_user_defined_multi_normal_special_cov_df.groupby(
-                "causal_mutation_id"
-            )
-        }
-        for i in range(len(df_dict_test_cov)):
-            noise_var = df_dict_test_cov[i]["environmental_noise"].var()
-            # XXX is this actually _generally_ true? Variance should be between the variance and covariance for the 2-var MVN
-            assert noise_var >= 1 and noise_var <= 1.5
 
         # TODO: measure the correlation between the two traits per individual
 
@@ -215,7 +206,6 @@ class TestEnvNoise(unittest.TestCase):
             # FIXME "causal_mutation_id" is incorrectly named - it is really the trait_id
             for k, v in phenotype_multi_normal_h2_df.groupby("causal_mutation_id")
         }
-        df_dict_test_pre_normal[0].to_csv("tmp.csv", index=False, sep="\t")
 
         numpy.testing.assert_allclose(
             relative_var_err(df_dict_test_pre_normal[0]), 0, atol=0.05

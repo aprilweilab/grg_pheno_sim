@@ -54,7 +54,7 @@ class TestGenValSimSingle(unittest.TestCase):
         individual_genetic_value_df = samples_to_individuals(sample_nodes_df)
         individual_genetic_value_df
         old_mean = individual_genetic_value_df["genetic_value"].mean()
-        old_var = individual_genetic_value_df["genetic_value"].var()
+        old_var = individual_genetic_value_df["genetic_value"].var(ddof=1)
         assert abs(old_mean - true_mean) > 0.1
         assert abs(old_var - true_var) > 0.1
 
@@ -63,6 +63,6 @@ class TestGenValSimSingle(unittest.TestCase):
             individual_genetic_value_df, mean=true_mean, var=true_var
         )
         new_mean = normalized_genetic_value_df["genetic_value"].mean()
-        new_var = normalized_genetic_value_df["genetic_value"].var()
+        new_var = normalized_genetic_value_df["genetic_value"].var(ddof=1)
         assert abs(new_mean - true_mean) < 0.1
         assert abs(new_var - true_var) < 0.1
