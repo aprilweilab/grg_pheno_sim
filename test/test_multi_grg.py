@@ -11,8 +11,6 @@ sys.path.append(THIS_DIR)
 from testing_utils import construct_grg, expect_file
 
 CLEANUP = True
-INPUT_DIR = os.path.join(THIS_DIR, "input")
-
 SEED = 42
 
 
@@ -29,7 +27,7 @@ class TestGenValSimSingle(unittest.TestCase):
         grg_fn3 = "test.multi3.grg"
         shutil.copyfile(grg_fn1, grg_fn3)
         assert os.path.isfile(grg_fn3)
-        cls.grg_filenames = [grg_fn1, grg_fn2, grg_fn2]
+        cls.grg_filenames = [grg_fn1, grg_fn2, grg_fn3]
 
     @classmethod
     def tearDownClass(cls):

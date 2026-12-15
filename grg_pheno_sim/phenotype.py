@@ -360,8 +360,6 @@ def sim_phenotypes_StdOp(
     num_causal: Number of causal sites to simulate. Default is num_mutations.
     random_seed: Random seed used for causal effect simulation and environmental noise.
         Default is 42.
-    normalize_genetic_values_before_noise: If True, normalize the per-individual genetic
-        values before adding environmental noise. Default is False.
     save_effect_output: If True, save simulated effect sizes to a `.par` file in the
         standard format. Default is False.
     effect_path: Output path for the `.par` file containing effect sizes. Used only if
@@ -390,11 +388,11 @@ def sim_phenotypes_StdOp(
     - Set `standardized_output=True` to emit a `.phen` file compatible with downstream tools.
     """
     # Sample effect sizes from normal distribution with variance h²/M_causal
-    mean_1 = 0.0
+    effect_mean = 0.0
     if num_causal is None:
         num_causal = grg.num_mutations
-    var_1 = heritability / num_causal
-    model_normal = grg_causal_mutation_model("normal", mean=mean_1, var=var_1)
+    effect_var = heritability / num_causal
+    model_normal = grg_causal_mutation_model("normal", mean=effect_mean, var=effect_var)
 
     # Simulate causal mutations and their effect sizes
     causal_mutation_df = sim_grg_causal_mutation(

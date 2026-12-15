@@ -37,8 +37,8 @@ class GrgPhenotype:
         causal_mutation_id = phen["causal_mutation_id"].unique()
 
         if len(causal_mutation_id) == 1:
-            V_G = phen["genetic_value"].var()
-            V_Y = phen["phenotype"].var()
+            V_G = phen["genetic_value"].var(ddof=1)
+            V_Y = phen["phenotype"].var(ddof=1)
         else:
             # TODO we could use the mean of var[G]/var[Y] and var[Y-E]/var[Y] to get
             # a better estimate of h^2, which might be more useful.
@@ -47,8 +47,8 @@ class GrgPhenotype:
             genetic_vars, phenotype_vars = [], []
 
             for i in phen_list:
-                genetic_vars.append(i["genetic_value"].var())
-                phenotype_vars.append(i["phenotype"].var())
+                genetic_vars.append(i["genetic_value"].var(ddof=1))
+                phenotype_vars.append(i["phenotype"].var(ddof=1))
 
             V_G = np.array(genetic_vars)
             V_Y = np.array(phenotype_vars)
@@ -108,6 +108,8 @@ class GrgEnvSimulator:
             h2_array = np.take(self.h2, self.genetic_value_df.causal_mutation_id)
 
             grouped = df.groupby("causal_mutation_id")["genetic_value"]
+            # Whereas grouped.var() would return a value _per group_, this returns
+            # a group value _per row_.
             var_array = grouped.transform("var")
 
             df["environmental_noise"] = self.sim_env_univariate(var_array, h2_array)
@@ -199,6 +201,7 @@ def sim_env_noise(
 
     h2 = [1] if h2 is None else h2
 
+    # FIXME I think a bunch of these are redundant
     if h2 is not None and len(causal_mutation_id) == 1:
         h2 = np.ones(len(causal_mutation_id)) * h2
 

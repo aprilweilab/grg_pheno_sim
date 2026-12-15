@@ -6,11 +6,6 @@ from grg_pheno_sim.effect_size import (
 )
 from grg_pheno_sim.model import grg_causal_mutation_model
 from grg_pheno_sim.split import split_genetic_values
-from test_phenotype_sim.genetic_value_test import (
-    split_sample_df,
-    split_causal_mutation_df,
-    split_normalized_genetic_values,
-)
 import numpy
 import os
 import pandas
@@ -42,7 +37,6 @@ class TestGenValSimMulti(unittest.TestCase):
             os.remove(cls.grg_filename)
 
     def test1(self):
-        rng = numpy.random.default_rng(SEED)
         true_mean = numpy.zeros(2)
         true_cov = numpy.eye(2)
         num_causal = 1000
