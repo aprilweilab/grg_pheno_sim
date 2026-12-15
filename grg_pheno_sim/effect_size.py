@@ -4,8 +4,10 @@ This file simulates effect sizes on GRGs by using the models defined in `model.p
 """
 
 import numpy as np
-import pandas as pd
+import pandas
 import pygrgl
+from grapp.linalg.ops_scipy import SciPyXOperator
+from grapp.util import allele_frequencies
 
 
 class GRGCausalMutationSimulator:
@@ -13,7 +15,7 @@ class GRGCausalMutationSimulator:
     Simulator class to simulate effect sizes of causal mutations.
     """
 
-    def __init__(self, grg, causal_sites, model, rng):
+    def __init__(self, grg: pygrgl.GRG, causal_sites, model, rng):
         """
         The initializer takes in a GRG, the causal sites, simulation model and rng model.
         """
@@ -45,7 +47,7 @@ class GRGCausalMutationSimulator:
                 np.arange(num_traits), len(self.causal_sites)
             ),
         }
-        df = pd.DataFrame(causal_mutation_data)
+        df = pandas.DataFrame(causal_mutation_data)
 
         # sort by mutation_id first and then by causal_mutation_id to ensure the order
         df = df.sort_values(by=["mutation_id", "causal_mutation_id"]).reset_index(
@@ -56,7 +58,7 @@ class GRGCausalMutationSimulator:
 
 
 def sim_grg_causal_mutation(
-    grg, model, *, num_causal=None, causal_sites=None, random_seed=None
+    grg: pygrgl.GRG, model, *, num_causal=None, causal_sites=None, random_seed=None
 ):
     """
     Function to initialize the simulator and run the simulation.
@@ -74,65 +76,7 @@ def sim_grg_causal_mutation(
     return simulator.run()
 
 
-def allele_frequency_dot(grg, mutations):
-    """
-    Function to calculate allele frequencies for a single causal mutation using pygrgl.dot_product.
-    """
-    num_samples = grg.num_samples
-
-    input_vector = np.full(num_samples, 1 / num_samples, dtype=np.float64)
-
-    output_vector = pygrgl.dot_product(grg, input_vector, pygrgl.TraversalDirection.UP)
-
-    return output_vector
-
-
-def allele_frequencies(grg, effects):
-    """
-    Function to handle computation of allele frequencies.
-    """
-
-    if (
-        effects["causal_mutation_id"].sum() == 0
-    ):  # base case for univariate causal mutation simulation
-        mutations = effects["mutation_id"].tolist()
-        frequencies = allele_frequency_dot(grg, mutations)
-
-        final_frequencies = []
-
-        for mutation in mutations:
-            final_frequencies.append(frequencies[mutation])
-        return final_frequencies
-
-    else:  # for multivariate causal mutation simulation
-        df_dict = {
-            k: v.sort_values("mutation_id")
-            for k, v in effects.groupby("causal_mutation_id")
-        }
-
-        num = len(df_dict)
-
-        frequencies = []
-
-        sample_muts = []
-
-        for i in range(num):
-            temp_effects = df_dict[i]
-            mutations = temp_effects["mutation_id"].tolist()
-            sample_muts = mutations
-            frequencies.append(allele_frequency_dot(grg, mutations))
-
-        interleaved_rows = []
-
-        for id in sample_muts:
-            for i in range(num):
-                temp_frequency = frequencies[i]
-                interleaved_rows.append(temp_frequency[id])
-
-        return interleaved_rows
-
-
-def convert_to_effect_output(effects_df, grg, path):
+def convert_to_effect_output(effects_df, grg: pygrgl.GRG, path):
     """
     Function to output and save standardized effect sizes to a .par file.
     """
@@ -143,7 +87,10 @@ def convert_to_effect_output(effects_df, grg, path):
 
     ref_alleles, alleles, positions = [], [], []
 
-    frequencies_allele = allele_frequencies(grg, effects_df)
+    # Univariate and multivariate can be treated the same, if we leverage
+    # numpy's indexing (repeated indices are ok)
+    frequencies = allele_frequencies(grg)
+    freqs = frequencies[mutations]
 
     for mutation in mutations:
         mut = grg.get_mutation_by_id(mutation)
@@ -156,16 +103,16 @@ def convert_to_effect_output(effects_df, grg, path):
         "AlternateAllele": alleles,
         "Position": positions,
         "RefAllele": ref_alleles,
-        "Frequency": frequencies_allele,
+        "Frequency": freqs,
         "Effect": effects_df["effect_size"],
     }
 
-    df_effects = pd.DataFrame(effects_data)
+    df_effects = pandas.DataFrame(effects_data)
 
     df_effects.to_csv(path, sep="\t", index=False, header=True)
 
 
-def additive_sim_grg_causal_mutation(grg, causal_mutation_df, causal_id):
+def additive_sim_grg_causal_mutation(grg: pygrgl.GRG, causal_mutation_df, causal_id):
     """
     Function to compute effect sizes using matrix operations via dot product.
     Takes advantage of the GRG structure to efficiently calculate cumulative effects.
@@ -194,13 +141,12 @@ def additive_sim_grg_causal_mutation(grg, causal_mutation_df, causal_id):
             )
 
     # Use dot_product with DOWN direction to get effect sizes for all nodes
-    sample_effects = pygrgl.dot_product(
-        grg=grg, input=mutation_vector, direction=pygrgl.TraversalDirection.DOWN
-    )
+    X = SciPyXOperator(grg, pygrgl.TraversalDirection.UP, haploid=True)
+    sample_effects = (np.array([mutation_vector]) @ X.T).squeeze()
 
     # Create output DataFrame with only sample nodes
     samples_list = grg.get_sample_nodes()
-    sample_effects_df = pd.DataFrame(
+    sample_effects_df = pandas.DataFrame(
         {
             "sample_node_id": samples_list,
             # FIXME also inefficient
@@ -212,7 +158,7 @@ def additive_sim_grg_causal_mutation(grg, causal_mutation_df, causal_id):
     return sample_effects_df
 
 
-def additive_effect_sizes(grg, causal_mutation_df):
+def additive_effect_sizes(grg: pygrgl.GRG, causal_mutation_df):
     """
     Function to handle pass down of values. Calls helper function `additive_sim_grg_causal_mutation` to handle
     passing effect sizes down the GRG for each individual causal mutation.
@@ -258,7 +204,7 @@ def additive_effect_sizes(grg, causal_mutation_df):
             for key in sorted(sample_nodes_dict.keys()):
                 interleaved_rows.append(sample_nodes_dict[key].iloc[i])
 
-        samples_effect_sizes = pd.concat(interleaved_rows, axis=1).transpose()
+        samples_effect_sizes = pandas.concat(interleaved_rows, axis=1).transpose()
 
         samples_effect_sizes.reset_index(drop=True, inplace=True)
 
@@ -292,7 +238,7 @@ def singular_samples_to_individuals(additive_causal_mutation_df):
         ].values,
     }
 
-    individual_df_effect_sizes = pd.DataFrame(individual_df)
+    individual_df_effect_sizes = pandas.DataFrame(individual_df)
 
     return individual_df_effect_sizes
 
@@ -359,7 +305,7 @@ def samples_to_individuals(additive_causal_mutation_df):
             for key in sorted(individual_nodes_dict.keys()):
                 interleaved_rows.append(individual_nodes_dict[key].iloc[i])
 
-        individuals = pd.concat(interleaved_rows, axis=1).transpose()
+        individuals = pandas.concat(interleaved_rows, axis=1).transpose()
 
         individuals.reset_index(drop=True, inplace=True)
 
@@ -371,46 +317,33 @@ def samples_to_individuals(additive_causal_mutation_df):
         return individuals
 
 
-def normalize_individual_genetic_values(individual_df, mean=0, var=1):
+def normalize_individual_genetic_values(individual_df):
     """
     Function to normalize genetic values for individual causal mutations.
     """
-    if var <= 0:
-        raise ValueError("Variance must be greater than 0.")
-
     mean_df = individual_df["genetic_value"].mean()
     std_dev_df = individual_df["genetic_value"].std()
     individual_df["genetic_value"] = (
         individual_df["genetic_value"] - mean_df
     ) / std_dev_df
-
     return individual_df
 
 
-def normalize_genetic_values(individuals_df, mean=0, var=1):
+def normalize_genetic_values(individuals_df: pandas.DataFrame) -> pandas.DataFrame:
     """
-    Function to normalize genetic values for any number of causal mutations. Calls on
-    `normalize_individual_genetic_values` for computation.
+    Normalize (standardizes to mean=0, var=1) genetic values for any number of traits.
 
-    Parameters
-    ------------------
-    individuals_df: The pandas dataframe containing genetic values combined for each
-    individual.
-    mean: The resultant mean required post normalization. Defaults to standard Gaussian.
-    var: The resultant variance required post normalization. Defaults to standard Gaussian.
-
-    Returns
-    --------------------
-    Pandas dataframe with normalized genetic values for individuals.
+    :param individuals_df: Dataframe containing genetic values for each individual.
+    :type individuals_df: pandas.DataFrame
+    :return: Dataframe with normalized genetic values for individuals.
+    :rtype: pandas.DataFrame
     """
 
     if (
         individuals_df["causal_mutation_id"].sum() == 0
     ):  # base case for univariate causal mutation
-        individuals_df = normalize_individual_genetic_values(individuals_df, mean, var)
-
+        individuals_df = normalize_individual_genetic_values(individuals_df)
         return individuals_df
-
     else:
         df_dict = {
             k: v.sort_values("individual_id")
@@ -433,7 +366,7 @@ def normalize_genetic_values(individuals_df, mean=0, var=1):
             for key in sorted(normalized_nodes_dict.keys()):
                 interleaved_rows.append(normalized_nodes_dict[key].iloc[i])
 
-        individuals_df = pd.concat(interleaved_rows, axis=1).transpose()
+        individuals_df = pandas.concat(interleaved_rows, axis=1).transpose()
 
         individuals_df.reset_index(drop=True, inplace=True)
 
