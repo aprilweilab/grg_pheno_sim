@@ -59,7 +59,9 @@ class TestGenValSimSingle(unittest.TestCase):
         assert abs(old_var - true_var) > 0.1
 
         # Sets mean to 0 and variance to 1
-        normalized_genetic_value_df = normalize_genetic_values(individual_genetic_value_df)
+        normalized_genetic_value_df = normalize_genetic_values(
+            individual_genetic_value_df
+        )
         new_mean = normalized_genetic_value_df["genetic_value"].mean()
         new_var = normalized_genetic_value_df["genetic_value"].var(ddof=1)
         assert abs(new_mean - true_mean) < 0.1

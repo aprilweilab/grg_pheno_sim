@@ -323,7 +323,9 @@ def normalize_individual_genetic_values(individual_df):
     """
     mean_df = individual_df["genetic_value"].mean()
     std_dev_df = individual_df["genetic_value"].std()
-    individual_df["genetic_value"] = (individual_df["genetic_value"] - mean_df) / std_dev_df
+    individual_df["genetic_value"] = (
+        individual_df["genetic_value"] - mean_df
+    ) / std_dev_df
     return individual_df
 
 
