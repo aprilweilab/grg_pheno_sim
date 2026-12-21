@@ -2,6 +2,7 @@
 This module simulates phenotypes on multiple GRGs by using the usual simulation methods.
 """
 
+from typing import List
 import numpy as np
 import pandas as pd
 import pygrgl
@@ -17,16 +18,16 @@ from grg_pheno_sim.effect_size import (
 from grg_pheno_sim.noise_sim import sim_env_noise
 from grg_pheno_sim.model import grg_causal_mutation_model
 from grg_pheno_sim.normalization import normalize
-from grg_pheno_sim.ops_scipy import SciPyStdXOperator as _SciPyStdXOperator
+from grapp.linalg.ops_scipy import SciPyStdXOperator as _SciPyStdXOperator
+from grapp.util import allele_frequencies
 from grg_pheno_sim.phenotype import (
-    allele_frequencies_new,
     convert_to_phen,
     phenotype_class_to_df,
 )
 
 
 def intermediate_genetic_vals(
-    grg,
+    grg: pygrgl.GRG,
     model,
     num_causal,
     random_seed,
@@ -48,7 +49,7 @@ def intermediate_genetic_vals(
 
     ###This also allows for multivariate causal mutations
     if standardized:
-        freqs = allele_frequencies_new(grg)
+        freqs = allele_frequencies(grg)
         causal_ids = np.sort(causal_mutation_df["causal_mutation_id"].unique())
         beta = np.zeros((grg.num_mutations, len(causal_ids)), dtype=float)
 
@@ -92,7 +93,7 @@ def intermediate_genetic_vals(
 
 
 def sim_phenotypes_multi_grg_ram(
-    grg_files,
+    grg_files: List[str],
     model,
     num_causal_per_file,
     random_seed,
@@ -238,7 +239,7 @@ def sim_phenotypes_multi_grg_ram(
 
 
 def sim_phenotypes_multi_grg_sequential(
-    grg_files,
+    grg_files: List[str],
     model,
     num_causal_per_file,
     random_seed,
@@ -382,7 +383,7 @@ def sim_phenotypes_multi_grg_sequential(
 
 
 def sim_phenotypes_multi_grg(
-    grg_files,
+    grg_files: List[str],
     model=grg_causal_mutation_model("normal", mean=0, var=1),
     num_causal_per_file=1000,
     random_seed=42,

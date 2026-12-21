@@ -20,12 +20,12 @@ from grg_pheno_sim.noise_sim import sim_env_noise
 from grg_pheno_sim.model import grg_causal_mutation_model
 from grg_pheno_sim.normalization import normalize
 from grg_pheno_sim.phenotype import convert_to_phen
-from grg_pheno_sim.ops_scipy import SciPyStdXOperator as _SciPyStdXOperator
-from grg_pheno_sim.phenotype import allele_frequencies_new
+from grapp.linalg.ops_scipy import SciPyStdXOperator as _SciPyStdXOperator
+from grapp.util import allele_frequencies
 
 
 def sim_binary_phenotypes(
-    grg,
+    grg: pygrgl.GRG,
     population_prevalence,
     model=grg_causal_mutation_model("normal", mean=0, var=1),
     num_causal=1000,
@@ -167,7 +167,7 @@ def sim_binary_phenotypes(
 
 
 def sim_binary_phenotypes_custom(
-    grg,
+    grg: pygrgl.GRG,
     input_effects,
     population_prevalence,
     random_seed=42,
@@ -313,7 +313,7 @@ def sim_binary_phenotypes_custom(
 
 
 def sim_binary_phenotypes_standOp(
-    grg,
+    grg: pygrgl.GRG,
     population_prevalence: float,
     heritability: float,
     num_causal: int = 1000,
@@ -382,7 +382,7 @@ def sim_binary_phenotypes_standOp(
 
 
 def sim_binary_phenotypes_custom_stdOp(
-    grg,
+    grg: pygrgl.GRG,
     input_effects,
     population_prevalence: float,
     heritability: float,
@@ -452,7 +452,7 @@ def sim_binary_phenotypes_custom_stdOp(
         "effect_size"
     ].values
 
-    freqs = allele_frequencies_new(grg)
+    freqs = allele_frequencies(grg)
     std_op = _SciPyStdXOperator(
         grg, direction=pygrgl.TraversalDirection.UP, freqs=freqs, haploid=False
     )

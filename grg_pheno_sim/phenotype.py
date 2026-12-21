@@ -16,7 +16,8 @@ from grg_pheno_sim.effect_size import (
 from grg_pheno_sim.noise_sim import sim_env_noise
 from grg_pheno_sim.model import grg_causal_mutation_model
 from grg_pheno_sim.normalization import normalize
-from grg_pheno_sim.ops_scipy import SciPyStdXOperator as _SciPyStdXOperator
+from grapp.linalg.ops_scipy import SciPyStdXOperator as _SciPyStdXOperator
+from grapp.util import allele_frequencies
 
 
 def phenotype_class_to_df(phenotypes):
@@ -49,7 +50,7 @@ def convert_to_phen(phenotypes_df, path, include_header=False):
 
 
 def sim_phenotypes(
-    grg,
+    grg: pygrgl.GRG,
     model=grg_causal_mutation_model("normal", mean=0, var=1),
     num_causal=None,
     random_seed=42,
@@ -184,7 +185,7 @@ def sim_phenotypes(
 
 
 def sim_phenotypes_custom(
-    grg,
+    grg: pygrgl.GRG,
     input_effects,
     random_seed=42,
     normalize_phenotype=False,
@@ -318,25 +319,8 @@ def sim_phenotypes_custom(
     return final_phenotypes
 
 
-def allele_frequencies_new(grg: pygrgl.GRG) -> np.typing.NDArray:
-    """
-    Get the allele frequencies for the mutations in the given GRG. This is custom for the desired format that we use with the scipy operator
-
-    :param grg: The GRG.
-    :type grg: pygrgl.GRG
-    :return: A vector of length grg.num_mutations, containing allele frequencies
-        indexed by MutationID.
-    :rtype: numpy.ndarray
-    """
-    return pygrgl.matmul(
-        grg,
-        np.ones((1, grg.num_samples), dtype=np.int32),
-        pygrgl.TraversalDirection.UP,
-    )[0] / (grg.num_samples)
-
-
 def sim_phenotypes_StdOp(
-    grg,
+    grg: pygrgl.GRG,
     heritability,
     num_causal=None,
     random_seed=42,
@@ -409,7 +393,7 @@ def sim_phenotypes_StdOp(
     causal_sites = causal_mutation_df["mutation_id"].values
     effect_sizes = causal_mutation_df["effect_size"].values
 
-    freqs = allele_frequencies_new(grg)
+    freqs = allele_frequencies(grg)
     beta_full = np.zeros(grg.num_mutations, dtype=float)
     beta_full[causal_sites] = causal_mutation_df["effect_size"].values
     beta_full = beta_full.reshape(-1, 1)
@@ -461,7 +445,7 @@ def sim_phenotypes_StdOp(
 
 
 def sim_phenotypes_custom_stdOp(
-    grg,
+    grg: pygrgl.GRG,
     input_effects,
     heritability,
     random_seed=42,
@@ -530,7 +514,7 @@ def sim_phenotypes_custom_stdOp(
         "effect_size"
     ].values
 
-    freqs = allele_frequencies_new(grg)
+    freqs = allele_frequencies(grg)
 
     # Standardize and compute genetic values via SciPyStdXOperator
     std_op = _SciPyStdXOperator(
@@ -572,7 +556,7 @@ def sim_phenotypes_custom_stdOp(
 
 
 def add_covariates(
-    grg,
+    grg: pygrgl.GRG,
     covariates,
     cov_effects,
     **sim_kwargs,
